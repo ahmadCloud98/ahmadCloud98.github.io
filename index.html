@@ -310,6 +310,29 @@
     </div>
   </div>
 
+  <!-- MODAL: PINDAH KAMAR -->
+  <div id="modal-pindah" class="fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Pindah Kamar</h3>
+      <form id="form-pindah" class="space-y-3">
+        <input type="hidden" id="pindah-id-penghuni" />
+        <p id="pindah-info" class="text-sm text-slate-600 bg-slate-50 p-3 rounded-lg"></p>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Pilih Kamar Tujuan (Kosong)</label>
+          <select id="pindah-kamar-baru" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-700 pt-1">
+          <input id="pindah-update-tagihan" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" />
+          Sesuaikan tagihan belum lunas ke kamar &amp; tarif baru
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-pindah')" class="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Pindahkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: BAYAR TAGIHAN -->
   <div id="modal-bayar" class="fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-md p-6 space-y-4">

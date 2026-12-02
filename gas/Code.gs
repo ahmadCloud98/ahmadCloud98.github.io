@@ -118,6 +118,8 @@ function handleRequest(params) {
         return jsonResponse(deleteRowById(SHEETS.KAMAR, 'id_kamar', params.id));
       case 'checkinPenghuni':
         return jsonResponse(checkinPenghuni(params.payload));
+      case 'pindahKamar':
+        return jsonResponse(pindahKamar(params.payload));
       case 'checkoutPenghuni':
         return jsonResponse(checkoutPenghuni(params.id_penghuni, params.tgl_keluar));
       case 'generateTagihan':
@@ -300,6 +302,55 @@ function checkinPenghuni(p) {
   }
 
   return { ok: true, id_penghuni: idPenghuni };
+}
+
+function pindahKamar(p) {
+  const penghuniSheet = getSheetOrThrow(SHEETS.PENGHUNI);
+  const kamarSheet = getSheetOrThrow(SHEETS.KAMAR);
+
+  const pRowIdx = findRowIndexById(penghuniSheet, 1, p.id_penghuni);
+  if (pRowIdx === -1) return { ok: false, error: 'Penghuni tidak ditemukan' };
+
+  const idKamarLama = String(penghuniSheet.getRange(pRowIdx, 5).getValue());
+  const idKamarBaru = String(p.id_kamar_baru || '');
+  if (!idKamarBaru || idKamarLama === idKamarBaru) {
+    return { ok: false, error: 'Pilih kamar tujuan yang berbeda' };
+  }
+
+  const newRoomRowIdx = findRowIndexById(kamarSheet, 1, idKamarBaru);
+  if (newRoomRowIdx === -1) return { ok: false, error: 'Kamar tujuan tidak ditemukan' };
+
+  const newRoomStatus = String(kamarSheet.getRange(newRoomRowIdx, 5).getValue());
+  if (newRoomStatus !== 'Kosong') {
+    return { ok: false, error: 'Kamar tujuan sedang tidak kosong' };
+  }
+
+  // Update penghuni -> kamar baru, kamar lama -> Kosong, kamar baru -> Terisi
+  penghuniSheet.getRange(pRowIdx, 5).setValue(idKamarBaru);
+  const oldRoomRowIdx = findRowIndexById(kamarSheet, 1, idKamarLama);
+  if (oldRoomRowIdx > -1) {
+    kamarSheet.getRange(oldRoomRowIdx, 5).setValue('Kosong');
+  }
+  kamarSheet.getRange(newRoomRowIdx, 5).setValue('Terisi');
+
+  // Opsional: sesuaikan tagihan yang belum lunas ke kamar & harga baru
+  if (p.update_tagihan) {
+    const hargaBaru = Number(kamarSheet.getRange(newRoomRowIdx, 4).getValue() || 0);
+    const bayarSheet = getSheetOrThrow(SHEETS.PEMBAYARAN);
+    const lastRow = bayarSheet.getLastRow();
+    if (lastRow >= 2) {
+      const rows = bayarSheet.getRange(2, 1, lastRow - 1, 10).getValues();
+      rows.forEach((r, idx) => {
+        if (String(r[1]) === String(p.id_penghuni) && String(r[7]) !== 'Lunas') {
+          const rIdx = idx + 2;
+          bayarSheet.getRange(rIdx, 3).setValue(idKamarBaru);
+          bayarSheet.getRange(rIdx, 5).setValue(hargaBaru);
+        }
+      });
+    }
+  }
+
+  return { ok: true };
 }
 
 function checkoutPenghuni(idPenghuni, tglKeluar) {
