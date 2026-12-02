@@ -14,7 +14,7 @@ function getConfig() {
   const raw = localStorage.getItem(STORAGE_KEY);
   const defaults = {
     kostName: 'Manajemen Kost',
-    gasUrl: '',
+    gasUrl: 'https://script.google.com/macros/s/AKfycbyLdgKGOdvNB5MSEABPBX2pZ-JAZSymkhffgXE3lhzj_bSWDay15IQGhssNVRkionM/exec',
     pin: '',
     wahaUrl: 'http://localhost:3000',
     wahaKey: 'kost-secret-key',
@@ -22,7 +22,9 @@ function getConfig() {
     wahaMode: 'direct',
     waTemplate: DEFAULT_TEMPLATE
   };
-  return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
+  if (!raw) return defaults;
+  const parsed = JSON.parse(raw);
+  return { ...defaults, ...parsed, gasUrl: parsed.gasUrl || defaults.gasUrl };
 }
 
 function saveConfig(partial) {
