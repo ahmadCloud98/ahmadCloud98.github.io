@@ -152,7 +152,6 @@ function escapeHtml(str) {
 
 document.addEventListener('DOMContentLoaded', () => {
   const cfg = getConfig();
-  document.getElementById('auth-gas-url').value = cfg.gasUrl;
   document.getElementById('filter-bayar-periode').value = currentMonth();
 
   // Tab navigation
@@ -179,12 +178,11 @@ document.addEventListener('DOMContentLoaded', () => {
 document.getElementById('auth-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = document.getElementById('auth-submit-btn');
-  const gasUrl = document.getElementById('auth-gas-url').value.trim();
   const pin = document.getElementById('auth-pin').value.trim();
 
   btn.disabled = true;
   btn.textContent = 'Menghubungkan...';
-  saveConfig({ gasUrl, pin });
+  saveConfig({ pin });
 
   try {
     await callGas('ping');
