@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manajemen Kost</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-lg px-4 py-3 text-sm font-medium text-white shadow-lg transition-all"></div>
+
+  <!-- Login / Setup Screen -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-5">
+      <div>
+        <h1 class="text-xl font-bold text-slate-900">Manajemen Kost</h1>
+        <p class="text-sm text-slate-500 mt-1">Hubungkan ke Google Apps Script &amp; masukkan PIN admin.</p>
+      </div>
+      <form id="auth-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">URL Web App Google Apps Script</label>
+          <input id="auth-gas-url" type="url" required placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">PIN Admin</label>
+          <input id="auth-pin" type="password" required placeholder="******"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <button type="submit" id="auth-submit-btn"
+          class="w-full rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition">
+          Masuk
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col">
+    <!-- Top Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">K</div>
+          <span id="header-kost-name" class="font-bold text-slate-900 truncate">Manajemen Kost</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="refreshData()" title="Refresh Data"
+            class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100">
+            Refresh
+          </button>
+          <button onclick="openSettingsModal()"
+            class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100">
+            Pengaturan
+          </button>
+          <button onclick="logout()"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50">
+            Keluar
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="max-w-6xl mx-auto px-4 flex gap-1 overflow-x-auto border-t border-slate-100">
+        <button data-tab="dashboard" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap">Dashboard</button>
+        <button data-tab="kamar" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">Kamar</button>
+        <button data-tab="penghuni" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">Penghuni</button>
+        <button data-tab="pembayaran" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">Pembayaran</button>
+        <button data-tab="pengeluaran" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">Pengeluaran</button>
+      </nav>
+    </header>
+
+    <!-- Content -->
+    <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+
+      <!-- TAB: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <p class="text-xs text-slate-500 font-medium">Kamar Terisi</p>
+            <p id="kpi-okupansi" class="text-2xl font-bold text-slate-900 mt-1">0 / 0</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <p class="text-xs text-slate-500 font-medium">Pemasukan Bulan Ini</p>
+            <p id="kpi-pemasukan" class="text-2xl font-bold text-emerald-600 mt-1">Rp 0</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <p class="text-xs text-slate-500 font-medium">Belum Lunas (Bulan Ini)</p>
+            <p id="kpi-tunggakan" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <p class="text-xs text-slate-500 font-medium">Kas Bersih Bulan Ini</p>
+            <p id="kpi-kas" class="text-2xl font-bold text-indigo-600 mt-1">Rp 0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+            <h2 class="font-semibold text-slate-900 text-sm">Tagihan Belum Lunas</h2>
+            <button onclick="sendBulkWaReminders()" id="btn-bulk-wa"
+              class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">
+              Tagih Semua via WAHA
+            </button>
+          </div>
+          <div id="dashboard-unpaid-list" class="divide-y divide-slate-100"></div>
+        </div>
+      </section>
+
+      <!-- TAB: KAMAR -->
+      <section id="tab-kamar" class="tab-panel hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-slate-900">Daftar Kamar</h2>
+          <button onclick="openKamarModal()"
+            class="px-3.5 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
+            + Tambah Kamar
+          </button>
+        </div>
+        <div id="kamar-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- TAB: PENGHUNI -->
+      <section id="tab-penghuni" class="tab-panel hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-lg font-bold text-slate-900">Daftar Penghuni</h2>
+          <div class="flex items-center gap-2">
+            <select id="filter-penghuni-status" onchange="renderPenghuni()"
+              class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs bg-white">
+              <option value="Aktif">Aktif</option>
+              <option value="Keluar">Riwayat Keluar</option>
+              <option value="Semua">Semua</option>
+            </select>
+            <button onclick="openCheckinModal()"
+              class="px-3.5 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
+              + Check-in Penghuni
+            </button>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">Nama</th>
+                <th class="px-4 py-3">Kamar</th>
+                <th class="px-4 py-3">No. WA</th>
+                <th class="px-4 py-3">Tgl Masuk</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="penghuni-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: PEMBAYARAN -->
+      <section id="tab-pembayaran" class="tab-panel hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-lg font-bold text-slate-900">Tagihan &amp; Pembayaran</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="filter-bayar-periode" type="month" onchange="renderPembayaran()"
+              class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs bg-white" />
+            <select id="filter-bayar-status" onchange="renderPembayaran()"
+              class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs bg-white">
+              <option value="Semua">Semua Status</option>
+              <option value="Belum Lunas">Belum Lunas</option>
+              <option value="Lunas">Lunas</option>
+            </select>
+            <button onclick="handleGenerateTagihan()"
+              class="px-3.5 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
+              Generate Tagihan Bulan Ini
+            </button>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">Periode</th>
+                <th class="px-4 py-3">Penghuni</th>
+                <th class="px-4 py-3">Kamar</th>
+                <th class="px-4 py-3">Nominal</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="pembayaran-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: PENGELUARAN -->
+      <section id="tab-pengeluaran" class="tab-panel hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-slate-900">Pengeluaran Operasional</h2>
+          <button onclick="openPengeluaranModal()"
+            class="px-3.5 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
+            + Catat Pengeluaran
+          </button>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">Tanggal</th>
+                <th class="px-4 py-3">Kategori</th>
+                <th class="px-4 py-3">Keterangan</th>
+                <th class="px-4 py-3">Nominal</th>
+                <th class="px-4 py-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="pengeluaran-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL: KAMAR -->
+  <div id="modal-kamar" class="fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 space-y-4">
+      <h3 id="modal-kamar-title" class="text-base font-bold text-slate-900">Tambah Kamar</h3>
+      <form id="form-kamar" class="space-y-3">
+        <input type="hidden" id="kamar-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Nomor Kamar</label>
+            <input id="kamar-nomor" type="text" required placeholder="101" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Tipe</label>
+            <input id="kamar-tipe" type="text" placeholder="AC / Kamar Mandi Dalam" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Harga / Bulan (Rp)</label>
+            <input id="kamar-harga" type="number" required min="0" placeholder="1200000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Status</label>
+            <select id="kamar-status" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="Kosong">Kosong</option>
+              <option value="Terisi">Terisi</option>
+              <option value="Maintenance">Maintenance</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan</label>
+          <input id="kamar-ket" type="text" placeholder="Lantai 1, jendela luar" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-kamar')" class="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CHECK-IN PENGHUNI -->
+  <div id="modal-checkin" class="fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Check-in Penghuni Baru</h3>
+      <form id="form-checkin" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Pilih Kamar Kosong</label>
+          <select id="checkin-kamar" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Nama Lengkap</label>
+          <input id="checkin-nama" type="text" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">No. WhatsApp</label>
+            <input id="checkin-wa" type="tel" required placeholder="08123456789" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal Masuk</label>
+            <input id="checkin-tgl" type="date" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">NIK (Opsional)</label>
+          <input id="checkin-nik" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-700 pt-1">
+          <input id="checkin-tagihan" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" />
+          Langsung buat tagihan bulan pertama
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-checkin')" class="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Check-in</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: BAYAR TAGIHAN -->
+  <div id="modal-bayar" class="fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Catat Pembayaran</h3>
+      <form id="form-bayar" class="space-y-3">
+        <input type="hidden" id="bayar-id" />
+        <p id="bayar-info" class="text-sm text-slate-600 bg-slate-50 p-3 rounded-lg"></p>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal Bayar</label>
+            <input id="bayar-tgl" type="date" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Metode</label>
+            <select id="bayar-metode" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="Transfer">Transfer</option>
+              <option value="QRIS">QRIS</option>
+              <option value="Cash">Cash</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Catatan</label>
+          <input id="bayar-catatan" type="text" placeholder="BCA a.n. ..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-bayar')" class="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">Tandai Lunas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PENGELUARAN -->
+  <div id="modal-pengeluaran" class="fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Catat Pengeluaran</h3>
+      <form id="form-pengeluaran" class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal</label>
+            <input id="keluar-tgl" type="date" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Kategori</label>
+            <select id="keluar-kategori" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="Listrik">Listrik</option>
+              <option value="Air">Air</option>
+              <option value="Internet">Internet</option>
+              <option value="Perbaikan">Perbaikan</option>
+              <option value="Kebersihan">Kebersihan</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Nominal (Rp)</label>
+          <input id="keluar-nominal" type="number" required min="0" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan</label>
+          <input id="keluar-ket" type="text" required placeholder="Token listrik lantai 1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-pengeluaran')" class="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PENGATURAN (GAS & WAHA) -->
+  <div id="modal-settings" class="fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl w-full max-w-lg p-6 space-y-4 my-8">
+      <h3 class="text-base font-bold text-slate-900">Pengaturan Sistem &amp; WAHA</h3>
+      <form id="form-settings" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Nama Kost</label>
+          <input id="set-kost-name" type="text" placeholder="Kost Harmoni" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">URL Google Apps Script</label>
+          <input id="set-gas-url" type="url" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <hr class="border-slate-200" />
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Konfigurasi WAHA (WhatsApp Gateway)</p>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">WAHA Base URL</label>
+            <input id="set-waha-url" type="url" placeholder="http://localhost:3000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">WAHA API Key</label>
+            <input id="set-waha-key" type="password" placeholder="kost-secret-key" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Session Name</label>
+            <input id="set-waha-session" type="text" placeholder="default" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Mode Kirim WAHA</label>
+            <select id="set-waha-mode" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="direct">Langsung dari Browser (Localhost/CORS)</option>
+              <option value="gas">Via Google Apps Script (VPS/Tunnel)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Template Pesan Tagihan</label>
+          <textarea id="set-wa-template" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"></textarea>
+          <p class="text-[11px] text-slate-400 mt-1">Variabel: {nama}, {kamar}, {periode}, {nominal}, {jatuh_tempo}, {kost}</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-settings')" class="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Simpan Pengaturan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
