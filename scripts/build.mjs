@@ -56,7 +56,9 @@ async function main() {
 
   const encryptedPayload = encryptAesGcm(gasUrl, pin);
   const src = fs.readFileSync(srcPath, 'utf8');
-  const built = src.replace('__ENCRYPTED_GAS_URL__', JSON.stringify(encryptedPayload));
+  const built = src
+    .replace('__ENCRYPTED_GAS_URL__', JSON.stringify(encryptedPayload))
+    .replace('__PUBLIC_GAS_URL__', JSON.stringify(gasUrl));
   fs.writeFileSync(outPath, built, 'utf8');
 
   if (!process.argv.includes('--no-obfuscate')) {
