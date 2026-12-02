@@ -589,6 +589,16 @@
           <p class="text-[11px] text-slate-400 mt-1">Variabel: {nama}, {kamar}, {periode}, {nominal}, {jatuh_tempo}, {kost}</p>
         </div>
         <p class="text-[11px] text-slate-400 bg-slate-50 p-2.5 rounded-xl">PIN Admin saat ini terikat enkripsi lokal (`Code.gs` + `scripts/build.mjs`).</p>
+        <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-3 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-rose-700">Reset Database</p>
+            <p class="text-[11px] text-rose-600">Hapus semua data kamar, penghuni, tagihan &amp; kas.</p>
+          </div>
+          <button type="button" onclick="handleResetDatabase()"
+            class="shrink-0 px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">
+            Reset
+          </button>
+        </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('modal-settings')" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100">Batal</button>
           <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Simpan Pengaturan</button>
@@ -613,6 +623,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261202e"></script>
+  <script src="app.js?v=20261202f"></script>
 </body>
 </html>

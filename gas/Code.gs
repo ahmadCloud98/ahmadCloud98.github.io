@@ -179,6 +179,9 @@ function handleRequest(params) {
       case 'saveSettings':
         result = saveSettings(params.payload);
         break;
+      case 'resetDatabase':
+        result = resetDatabase();
+        break;
       case 'sendWa':
         return jsonResponse(sendWaViaWaha(params.payload));
       default:
@@ -757,6 +760,17 @@ function saveSettings(p) {
       sheet.getRange(rowIdx, 2).setValue(String(p[k]));
     } else {
       sheet.appendRow([k, String(p[k])]);
+    }
+  });
+  return { ok: true };
+}
+
+function resetDatabase() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  [SHEETS.KAMAR, SHEETS.PENGHUNI, SHEETS.PEMBAYARAN, SHEETS.PENGELUARAN].forEach((name) => {
+    const sheet = ss.getSheetByName(name);
+    if (sheet && sheet.getLastRow() > 1) {
+      sheet.deleteRows(2, sheet.getLastRow() - 1);
     }
   });
   return { ok: true };
