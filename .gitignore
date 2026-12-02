@@ -1,4 +1,5 @@
 waha/.env
 waha/sessions/
 api-key.md
+src/
 .DS_Store
