@@ -500,6 +500,22 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261202c"></script>
+  <!-- MODAL: KONFIRMASI -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 sm:p-6 space-y-4">
+      <div class="space-y-1.5">
+        <h3 id="confirm-title" class="text-base font-bold text-slate-900">Konfirmasi</h3>
+        <p id="confirm-message" class="text-sm text-slate-600"></p>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" id="confirm-cancel-btn" onclick="closeModal('modal-confirm')"
+          class="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Batal</button>
+        <button type="button" id="confirm-ok-btn"
+          class="px-4 py-2 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=20261202d"></script>
 </body>
 </html>

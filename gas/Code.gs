@@ -11,7 +11,8 @@ const SHEETS = {
   PENGHUNI: 'Penghuni',
   PEMBAYARAN: 'Pembayaran',
   PENGELUARAN: 'Pengeluaran',
-  MASTER_FASILITAS: 'MasterFasilitas'
+  MASTER_FASILITAS: 'MasterFasilitas',
+  PENGATURAN: 'Pengaturan'
 };
 
 const HEADERS = {
@@ -19,7 +20,8 @@ const HEADERS = {
   Penghuni: ['id_penghuni', 'nama', 'no_wa', 'nik', 'id_kamar', 'tgl_masuk', 'tgl_keluar', 'status'],
   Pembayaran: ['id_bayar', 'id_penghuni', 'id_kamar', 'periode', 'nominal', 'tgl_jatuh_tempo', 'tgl_bayar', 'status', 'metode', 'catatan'],
   Pengeluaran: ['id_keluar', 'tanggal', 'kategori', 'nominal', 'keterangan'],
-  MasterFasilitas: ['id_master', 'nama']
+  MasterFasilitas: ['id_master', 'nama'],
+  Pengaturan: ['key', 'value']
 };
 
 const DEFAULT_FASILITAS = [
@@ -102,7 +104,8 @@ function handleRequest(params) {
         penghuni: readSheet(SHEETS.PENGHUNI),
         pembayaran: readSheet(SHEETS.PEMBAYARAN),
         pengeluaran: readSheet(SHEETS.PENGELUARAN),
-        master_fasilitas: readSheet(SHEETS.MASTER_FASILITAS)
+        master_fasilitas: readSheet(SHEETS.MASTER_FASILITAS),
+        pengaturan: readSettingsMap()
       }
     });
   }
@@ -134,6 +137,8 @@ function handleRequest(params) {
         return jsonResponse(saveMasterFasilitas(params.payload));
       case 'deleteMasterFasilitas':
         return jsonResponse(deleteRowById(SHEETS.MASTER_FASILITAS, 'id_master', params.id));
+      case 'saveSettings':
+        return jsonResponse(saveSettings(params.payload));
       case 'sendWa':
         return jsonResponse(sendWaViaWaha(params.payload));
       default:
@@ -477,6 +482,37 @@ function normalizePhone(phone) {
     digits = '62' + digits.slice(1);
   }
   return digits;
+}
+
+function readSettingsMap() {
+  const rows = readSheet(SHEETS.PENGATURAN);
+  const map = {};
+  rows.forEach((r) => {
+    if (r.key) map[r.key] = r.value;
+  });
+  return map;
+}
+
+function saveSettings(p) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEETS.PENGATURAN);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEETS.PENGATURAN);
+    sheet.appendRow(HEADERS.Pengaturan);
+    sheet.getRange(1, 1, 1, 2).setFontWeight('bold').setBackground('#f1f5f9');
+    sheet.setFrozenRows(1);
+  }
+  const allowed = ['kostName', 'wahaUrl', 'wahaKey', 'wahaSession', 'wahaMode', 'waTemplate'];
+  allowed.forEach((k) => {
+    if (p[k] === undefined) return;
+    const rowIdx = findRowIndexById(sheet, 1, k);
+    if (rowIdx > -1) {
+      sheet.getRange(rowIdx, 2).setValue(String(p[k]));
+    } else {
+      sheet.appendRow([k, String(p[k])]);
+    }
+  });
+  return { ok: true };
 }
 
 function jsonResponse(data) {
