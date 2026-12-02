@@ -2,9 +2,15 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Manajemen Kost</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body { touch-action: manipulation; overscroll-behavior-y: contain; }
+    @media (max-width: 767px) {
+      input, select, textarea { font-size: 16px !important; }
+    }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
 
@@ -494,6 +500,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261202b"></script>
+  <script src="app.js?v=20261202c"></script>
 </body>
 </html>
