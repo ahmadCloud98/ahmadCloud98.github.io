@@ -105,12 +105,18 @@
 
       <!-- TAB: KAMAR -->
       <section id="tab-kamar" class="tab-panel hidden space-y-4">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-lg font-bold text-slate-900">Daftar Kamar</h2>
-          <button onclick="openKamarModal()"
-            class="px-3.5 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
-            + Tambah Kamar
-          </button>
+          <div class="flex items-center gap-2">
+            <button onclick="openMasterModal()"
+              class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50">
+              Master Fasilitas
+            </button>
+            <button onclick="openKamarModal()"
+              class="px-3.5 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
+              + Tambah Kamar
+            </button>
+          </div>
         </div>
         <div id="kamar-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </section>
@@ -231,8 +237,8 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Harga / Bulan (Rp)</label>
-            <input id="kamar-harga" type="number" required min="0" placeholder="1200000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <label class="block text-xs font-medium text-slate-600 mb-1">Harga / Bulan</label>
+            <input id="kamar-harga" type="text" inputmode="numeric" data-rupiah required placeholder="Rp 1.200.000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">Status</label>
@@ -241,6 +247,16 @@
               <option value="Terisi">Terisi</option>
               <option value="Maintenance">Maintenance</option>
             </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Fasilitas Kamar (Multi-Select)</label>
+          <div id="kamar-fasilitas-chips" class="flex flex-wrap gap-1.5 mb-2"></div>
+          <div class="relative">
+            <input id="kamar-fasilitas-search" type="text" autocomplete="off" placeholder="Cari atau tambah fasilitas..."
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+            <div id="kamar-fasilitas-dropdown"
+              class="hidden absolute left-0 right-0 mt-1 max-h-44 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg z-50 divide-y divide-slate-100"></div>
           </div>
         </div>
         <div>
@@ -327,6 +343,21 @@
     </div>
   </div>
 
+  <!-- MODAL: MASTER FASILITAS -->
+  <div id="modal-master" class="fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Master Fasilitas Kamar</h3>
+        <button type="button" onclick="closeModal('modal-master')" class="text-xs font-medium text-slate-500 hover:text-slate-800">Tutup</button>
+      </div>
+      <form id="form-master" class="flex gap-2">
+        <input id="master-nama" type="text" required placeholder="Contoh: Kulkas Mini" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Tambah</button>
+      </form>
+      <div id="master-list" class="max-h-64 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-lg"></div>
+    </div>
+  </div>
+
   <!-- MODAL: PENGELUARAN -->
   <div id="modal-pengeluaran" class="fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-md p-6 space-y-4">
@@ -350,8 +381,8 @@
           </div>
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Nominal (Rp)</label>
-          <input id="keluar-nominal" type="number" required min="0" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <label class="block text-xs font-medium text-slate-600 mb-1">Nominal</label>
+          <input id="keluar-nominal" type="text" inputmode="numeric" data-rupiah required placeholder="Rp 250.000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan</label>

@@ -10,15 +10,29 @@ const SHEETS = {
   KAMAR: 'Kamar',
   PENGHUNI: 'Penghuni',
   PEMBAYARAN: 'Pembayaran',
-  PENGELUARAN: 'Pengeluaran'
+  PENGELUARAN: 'Pengeluaran',
+  MASTER_FASILITAS: 'MasterFasilitas'
 };
 
 const HEADERS = {
-  Kamar: ['id_kamar', 'nomor_kamar', 'tipe', 'harga_bulanan', 'status', 'keterangan'],
+  Kamar: ['id_kamar', 'nomor_kamar', 'tipe', 'harga_bulanan', 'status', 'keterangan', 'fasilitas'],
   Penghuni: ['id_penghuni', 'nama', 'no_wa', 'nik', 'id_kamar', 'tgl_masuk', 'tgl_keluar', 'status'],
   Pembayaran: ['id_bayar', 'id_penghuni', 'id_kamar', 'periode', 'nominal', 'tgl_jatuh_tempo', 'tgl_bayar', 'status', 'metode', 'catatan'],
-  Pengeluaran: ['id_keluar', 'tanggal', 'kategori', 'nominal', 'keterangan']
+  Pengeluaran: ['id_keluar', 'tanggal', 'kategori', 'nominal', 'keterangan'],
+  MasterFasilitas: ['id_master', 'nama']
 };
+
+const DEFAULT_FASILITAS = [
+  'AC',
+  'Kamar Mandi Dalam',
+  'Kasur',
+  'Lemari',
+  'Meja & Kursi',
+  'WiFi',
+  'Water Heater',
+  'Jendela Luar',
+  'Parkir Motor'
+];
 
 /**
  * Jalankan fungsi ini 1x dari editor Apps Script untuk membuat sheet & header.
@@ -36,6 +50,20 @@ function setupDatabase() {
       sheet.setFrozenRows(1);
     }
   });
+
+  // Upgrade sheet Kamar lama jika belum punya kolom fasilitas
+  const kamarSheet = ss.getSheetByName(SHEETS.KAMAR);
+  if (kamarSheet && kamarSheet.getLastColumn() < HEADERS.Kamar.length) {
+    kamarSheet.getRange(1, 7).setValue('fasilitas').setFontWeight('bold').setBackground('#f1f5f9');
+  }
+
+  // Seed default master fasilitas jika kosong
+  const masterSheet = ss.getSheetByName(SHEETS.MASTER_FASILITAS);
+  if (masterSheet && masterSheet.getLastRow() <= 1) {
+    DEFAULT_FASILITAS.forEach((nama) => {
+      masterSheet.appendRow([genId('MST'), nama]);
+    });
+  }
 }
 
 function doGet(e) {
@@ -73,7 +101,8 @@ function handleRequest(params) {
         kamar: readSheet(SHEETS.KAMAR),
         penghuni: readSheet(SHEETS.PENGHUNI),
         pembayaran: readSheet(SHEETS.PEMBAYARAN),
-        pengeluaran: readSheet(SHEETS.PENGELUARAN)
+        pengeluaran: readSheet(SHEETS.PENGELUARAN),
+        master_fasilitas: readSheet(SHEETS.MASTER_FASILITAS)
       }
     });
   }
@@ -99,6 +128,10 @@ function handleRequest(params) {
         return jsonResponse(savePengeluaran(params.payload));
       case 'deletePengeluaran':
         return jsonResponse(deleteRowById(SHEETS.PENGELUARAN, 'id_keluar', params.id));
+      case 'saveMasterFasilitas':
+        return jsonResponse(saveMasterFasilitas(params.payload));
+      case 'deleteMasterFasilitas':
+        return jsonResponse(deleteRowById(SHEETS.MASTER_FASILITAS, 'id_master', params.id));
       case 'sendWa':
         return jsonResponse(sendWaViaWaha(params.payload));
       default:
@@ -175,14 +208,22 @@ function todayStr() {
 
 function saveKamar(p) {
   const sheet = getSheetOrThrow(SHEETS.KAMAR);
+  if (sheet.getLastColumn() < HEADERS.Kamar.length) {
+    sheet.getRange(1, 7).setValue('fasilitas').setFontWeight('bold').setBackground('#f1f5f9');
+  }
   const id = p.id_kamar || genId('KMR');
+  const fasilitasStr = Array.isArray(p.fasilitas)
+    ? p.fasilitas.map((x) => String(x).trim()).filter(Boolean).join(', ')
+    : String(p.fasilitas || '').trim();
+
   const rowData = [
     id,
     String(p.nomor_kamar || '').trim(),
     String(p.tipe || 'Standar').trim(),
     Number(p.harga_bulanan || 0),
     p.status || 'Kosong',
-    String(p.keterangan || '').trim()
+    String(p.keterangan || '').trim(),
+    fasilitasStr
   ];
 
   const rowIdx = p.id_kamar ? findRowIndexById(sheet, 1, p.id_kamar) : -1;
@@ -192,6 +233,27 @@ function saveKamar(p) {
     sheet.appendRow(rowData);
   }
   return { ok: true, id_kamar: id };
+}
+
+function saveMasterFasilitas(p) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEETS.MASTER_FASILITAS);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEETS.MASTER_FASILITAS);
+    sheet.appendRow(HEADERS.MasterFasilitas);
+    sheet.getRange(1, 1, 1, 2).setFontWeight('bold').setBackground('#f1f5f9');
+    sheet.setFrozenRows(1);
+  }
+  const nama = String((p && p.nama) || '').trim();
+  if (!nama) return { ok: false, error: 'Nama fasilitas wajib diisi' };
+
+  const existing = readSheet(SHEETS.MASTER_FASILITAS);
+  const dup = existing.find((x) => String(x.nama).toLowerCase() === nama.toLowerCase());
+  if (dup) return { ok: true, id_master: dup.id_master, nama: dup.nama };
+
+  const id = genId('MST');
+  sheet.appendRow([id, nama]);
+  return { ok: true, id_master: id, nama: nama };
 }
 
 function checkinPenghuni(p) {
